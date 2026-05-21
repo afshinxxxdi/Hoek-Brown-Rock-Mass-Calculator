@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hoek-Brown Rock Mass Calculator — J00730</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface2: #f0f2f5;
+  --border: #d0d7de;
+  --border2: #e4e8ed;
+  --text: #1a1f2e;
+  --text2: #57606a;
+  --text3: #afb8c1;
+  --accent: #0969da;
+  --accent2: #0550ae;
+  --green: #1a7f37;
+  --green-dim: #dafbe1;
+  --amber: #9a6700;
+  --amber-dim: #fdf8e1;
+  --red: #cf222e;
+  --red-dim: #fff0ee;
+  --teal: #1a7f37;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* HEADER */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.topbar-left { display: flex; align-items: center; gap: 1rem; }
+.logo {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+  background: rgba(9,105,218,0.08);
+  border: 1px solid rgba(9,105,218,0.2);
+  padding: 3px 10px;
+  border-radius: 4px;
+  letter-spacing: .05em;
+}
+.topbar-title {
+  font-size: 13px;
+  color: var(--text2);
+  font-weight: 300;
+}
+.topbar-title span { color: var(--text); font-weight: 500; }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  color: var(--text2);
+}
+.badge.green { border-color: rgba(63,185,80,0.3); color: var(--green); background: var(--green-dim); }
+
+/* MAIN LAYOUT */
+.main { display: grid; grid-template-columns: 300px 1fr; height: calc(100vh - 52px); overflow: hidden; }
+
+/* LEFT PANEL */
+.left-panel {
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  background: var(--surface);
+}
+.left-panel::-webkit-scrollbar { width: 4px; }
+.left-panel::-webkit-scrollbar-track { background: transparent; }
+.left-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.panel-section {
+  border-bottom: 1px solid var(--border2);
+  padding: 1.25rem 1.25rem;
+}
+.panel-section:last-child { border-bottom: none; }
+
+.section-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .1em;
+  color: var(--text3);
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+
+.input-row { margin-bottom: 1.25rem; }
+.input-row:last-child { margin-bottom: 0; }
+
+.input-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 2px;
+}
+.input-name { font-size: 12px; color: var(--text2); }
+.input-name sub { font-size: 10px; }
+.input-value {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent);
+}
+.input-desc { font-size: 10px; color: var(--text3); margin-bottom: 5px; }
+
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 2px;
+  background: var(--border);
+  border-radius: 2px;
+  outline: none;
+  margin-bottom: 5px;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+input[type=range]:focus::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(9,105,218,0.2); }
+
+.num-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.num-row input[type=number] {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  outline: none;
+  min-width: 0;
+}
+.num-row input[type=number]:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(9,105,218,0.12); }
+.num-unit { font-family: var(--mono); font-size: 11px; color: var(--text3); white-space: nowrap; }
+.hint { font-size: 10px; color: var(--text3); margin-top: 4px; line-height: 1.5; }
+
+/* RIGHT PANEL */
+.right-panel { overflow-y: auto; background: var(--bg); }
+.right-panel::-webkit-scrollbar { width: 4px; }
+.right-panel::-webkit-scrollbar-track { background: transparent; }
+.right-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.right-inner { padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; }
+
+/* CARDS */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.card-header {
+  padding: .75rem 1.25rem;
+  border-bottom: 1px solid var(--border2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-title { font-size: 12px; font-weight: 500; color: var(--text2); font-family: var(--mono); letter-spacing: .03em; }
+.card-body { padding: 1.25rem; }
+
+/* METRIC GRID */
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.metric {
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: .75rem;
+}
+.metric.span2 { grid-column: span 2; }
+.metric-label { font-size: 10px; color: var(--text3); font-family: var(--mono); margin-bottom: 4px; }
+.metric-val { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--text); }
+.metric-val.accent { color: var(--accent); }
+.metric-val.green { color: var(--green); }
+.metric-val.amber { color: var(--amber); }
+.metric-unit { font-size: 11px; color: var(--text3); margin-left: 3px; }
+
+/* PLAXIS TABLE */
+.plaxis-block { margin-bottom: 1rem; }
+.plaxis-block:last-child { margin-bottom: 0; }
+.plaxis-block-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border2);
+}
+.plaxis-row {
+  display: flex;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border2);
+}
+.plaxis-row:last-child { border-bottom: none; }
+.plaxis-param { flex: 1; font-size: 12px; color: var(--text2); }
+.plaxis-param sub { font-size: 10px; }
+.plaxis-unit { width: 50px; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--text3); }
+.plaxis-val { width: 120px; text-align: right; font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--accent); }
+
+/* CHECKS */
+.checks { display: flex; gap: 8px; flex-wrap: wrap; }
+.chk {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+.chk.ok { color: var(--green); border-color: rgba(63,185,80,0.3); background: var(--green-dim); }
+.chk.warn { color: var(--amber); border-color: rgba(210,153,34,0.3); background: var(--amber-dim); }
+.chk.err { color: var(--red); border-color: rgba(248,81,73,0.3); background: var(--red-dim); }
+
+
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">J00730</div>
+    <div class="topbar-title"><span>Hoek-Brown</span> Rock Mass Calculator</div>
+  </div>
+  <div class="topbar-right">
+    <div class="badge">Hoek & Diederichs (2006)</div>
+    <div class="badge green" id="status-badge">● LIVE</div>
+  </div>
+</div>
+
+<div class="main">
+  <!-- LEFT: INPUTS -->
+  <div class="left-panel">
+
+    <div class="panel-section">
+      <div class="section-label">Rock Strength</div>
+
+      <div class="input-row">
+        <div class="input-header">
+          <span class="input-name">σ<sub>ci</sub> — Uniaxial compressive strength</span>
+          <span class="input-value" id="v-sci">12.0 MPa</span>
+        </div>
+        <div class="input-desc">Intact rock UCS</div>
+        <input type="range" min="1" max="150" step="0.5" value="12" id="s-sci" oninput="syncInput('sci',this.value)">
+        <div class="num-row">
+          <input type="number" min="1" max="300" step="0.5" value="12" id="n-sci" oninput="syncSlider('sci',this.value)">
+          <span class="num-unit">MPa</span>
+        </div>
+      </div>
+
+      <div class="input-row">
+        <div class="input-header">
+          <span class="input-name">m<sub>i</sub> — Hoek-Brown intact rock constant</span>
+          <span class="input-value" id="v-mi">7.0</span>
+        </div>
+        <div class="input-desc">Rock-type constant (dimensionless)</div>
+        <input type="range" min="1" max="35" step="0.5" value="7" id="s-mi" oninput="syncInput('mi',this.value)">
+        <div class="num-row">
+          <input type="number" min="1" max="40" step="0.5" value="7" id="n-mi" oninput="syncSlider('mi',this.value)">
+          <span class="num-unit">–</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Rock Mass Quality</div>
+
+      <div class="input-row">
+        <div class="input-header">
+          <span class="input-name">GSI — Geological Strength Index</span>
+          <span class="input-value" id="v-gsi">25</span>
+        </div>
+        <div class="input-desc">0 = very poor · 100 = intact</div>
+        <input type="range" min="5" max="100" step="1" value="25" id="s-gsi" oninput="syncInput('gsi',this.value)">
+        <div class="num-row">
+          <input type="number" min="5" max="100" step="1" value="25" id="n-gsi" oninput="syncSlider('gsi',this.value)">
+          <span class="num-unit">–</span>
+        </div>
+      </div>
+
+      <div class="input-row">
+        <div class="input-header">
+          <span class="input-name">D — Disturbance factor</span>
+          <span class="input-value" id="v-d">0.00</span>
+        </div>
+        <div class="input-desc">0 = undisturbed · 1 = fully disturbed</div>
+        <input type="range" min="0" max="1" step="0.05" value="0" id="s-d" oninput="syncInput('d',this.value)">
+        <div class="num-row">
+          <input type="number" min="0" max="1" step="0.05" value="0" id="n-d" oninput="syncSlider('d',this.value)">
+          <span class="num-unit">–</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">Elastic Parameters</div>
+
+      <div class="input-row">
+        <div class="input-header">
+          <span class="input-name">MR — Modulus ratio (Deere 1968)</span>
+          <span class="input-value" id="v-mr">200</span>
+        </div>
+        <div class="input-desc">E<sub>i</sub> = MR × σ<sub>ci</sub></div>
+        <input type="range" min="50" max="500" step="5" value="200" id="s-mr" oninput="syncInput('mr',this.value)">
+        <div class="num-row">
+          <input type="number" min="50" max="600" step="5" value="200" id="n-mr" oninput="syncSlider('mr',this.value)">
+          <span class="num-unit">–</span>
+        </div>
+        <p class="hint">Sandstone 200–250 · Granite 300–350 · Limestone 300–400 · Shale 150–250</p>
+      </div>
+
+      <div class="input-row">
+        <div class="input-header">
+          <span class="input-name">ν — Poisson's ratio</span>
+          <span class="input-value" id="v-nu">0.300</span>
+        </div>
+        <div class="input-desc">From Vp/Vs seismic: 0.301</div>
+        <input type="range" min="0.10" max="0.49" step="0.01" value="0.3" id="s-nu" oninput="syncInput('nu',this.value)">
+        <div class="num-row">
+          <input type="number" min="0.1" max="0.49" step="0.01" value="0.3" id="n-nu" oninput="syncSlider('nu',this.value)">
+          <span class="num-unit">–</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-label">HB → MC Conversion</div>
+      <div class="input-row">
+        <div class="input-header">
+          <span class="input-name">σ'<sub>3max</sub> — Max confining stress</span>
+          <span class="input-value" id="v-s3">0.20 MPa</span>
+        </div>
+        <div class="input-desc">Positive magnitude for Eq. 4-15 / 4-16</div>
+        <input type="range" min="0.01" max="5" step="0.01" value="0.2" id="s-s3" oninput="syncInput('s3',this.value)">
+        <div class="num-row">
+          <input type="number" min="0.01" max="10" step="0.01" value="0.2" id="n-s3" oninput="syncSlider('s3',this.value)">
+          <span class="num-unit">MPa</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: OUTPUTS -->
+  <div class="right-panel">
+    <div class="right-inner">
+
+      <!-- KEY RESULTS -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">// computed outputs</span>
+          <div class="checks">
+            <span class="chk ok" id="chk-gsi">GSI ✓</span>
+            <span class="chk ok" id="chk-d">D ✓</span>
+            <span class="chk ok" id="chk-d1">denom1 ✓</span>
+            <span class="chk ok" id="chk-d2">denom2 ✓</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="metric-grid">
+            <div class="metric">
+              <div class="metric-label">E_i — intact modulus</div>
+              <div><span class="metric-val accent" id="r-ei">2400</span><span class="metric-unit">MPa</span></div>
+            </div>
+            <div class="metric span2">
+              <div class="metric-label">E_rm — rock mass modulus (Hoek-Diederichs 2006)</div>
+              <div><span class="metric-val accent" id="r-erm">143.65</span><span class="metric-unit">MPa</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">m_b</div>
+              <div><span class="metric-val" id="r-mb">0.4806</span><span class="metric-unit">–</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">s</div>
+              <div><span class="metric-val" id="r-s">2.40e-4</span><span class="metric-unit">–</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">a</div>
+              <div><span class="metric-val" id="r-a">0.5313</span><span class="metric-unit">–</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">σ'_cm — rock mass strength</div>
+              <div><span class="metric-val green" id="r-scm">–</span><span class="metric-unit">MPa</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">φ' — friction angle (Eq.4-15)</div>
+              <div><span class="metric-val green" id="r-phi">40.68</span><span class="metric-unit">°</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">c' — cohesion (Eq.4-16)</div>
+              <div><span class="metric-val green" id="r-coh">0.0572</span><span class="metric-unit">MPa</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">σ'_3n (normalised)</div>
+              <div><span class="metric-val" id="r-s3n">0.0167</span><span class="metric-unit">–</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PLAXIS TABLE -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">// PLAXIS input</span>
+        </div>
+        <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;">
+          <div>
+            <div class="plaxis-block">
+              <div class="plaxis-block-title">Stiffness</div>
+              <div class="plaxis-row"><span class="plaxis-param">E<sub>rm</sub></span><span class="plaxis-unit">MPa</span><span class="plaxis-val" id="p-erm">143.6537</span></div>
+              <div class="plaxis-row"><span class="plaxis-param">ν (nu)</span><span class="plaxis-unit">–</span><span class="plaxis-val" id="p-nu">0.3000</span></div>
+            </div>
+            <div class="plaxis-block">
+              <div class="plaxis-block-title">Strength — primary inputs</div>
+              <div class="plaxis-row"><span class="plaxis-param">|σ<sub>ci</sub>|</span><span class="plaxis-unit">MPa</span><span class="plaxis-val" id="p-sci">12.0000</span></div>
+              <div class="plaxis-row"><span class="plaxis-param">m<sub>i</sub></span><span class="plaxis-unit">–</span><span class="plaxis-val" id="p-mi">7.0000</span></div>
+              <div class="plaxis-row"><span class="plaxis-param">GSI</span><span class="plaxis-unit">–</span><span class="plaxis-val" id="p-gsi">25</span></div>
+              <div class="plaxis-row"><span class="plaxis-param">D</span><span class="plaxis-unit">–</span><span class="plaxis-val" id="p-d">0.0000</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="plaxis-block">
+              <div class="plaxis-block-title">Derived HB parameters</div>
+              <div class="plaxis-row"><span class="plaxis-param">m<sub>b</sub></span><span class="plaxis-unit">–</span><span class="plaxis-val" id="p-mb">0.480628</span></div>
+              <div class="plaxis-row"><span class="plaxis-param">s</span><span class="plaxis-unit">–</span><span class="plaxis-val" id="p-s">2.4037e-4</span></div>
+              <div class="plaxis-row"><span class="plaxis-param">a</span><span class="plaxis-unit">–</span><span class="plaxis-val" id="p-a">0.531267</span></div>
+            </div>
+            <div class="plaxis-block">
+              <div class="plaxis-block-title">MC equivalent</div>
+              <div class="plaxis-row"><span class="plaxis-param">φ' friction angle</span><span class="plaxis-unit">°</span><span class="plaxis-val" id="p-phi">40.6843</span></div>
+              <div class="plaxis-row"><span class="plaxis-param">c' cohesion</span><span class="plaxis-unit">MPa</span><span class="plaxis-val" id="p-coh">0.057241</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const S = { sci:12, mi:7, gsi:25, d:0, mr:200, nu:0.3, s3:0.2 };
+
+// ── Core calculations ──────────────────────────────────────────────────────
+function calcAll(sci, mi, gsi, d, mr, nu, s3) {
+  const Ei = mr * sci;
+  const Erm = Ei * (0.02 + (1 - d/2) / (1 + Math.exp((60 + 15*d - gsi) / 11)));
+  const mb = mi * Math.exp((gsi - 100) / (28 - 14*d));
+  const sv = Math.exp((gsi - 100) / (9 - 3*d));
+  const a  = 0.5 + (1/6) * (Math.exp(-gsi/15) - Math.exp(-20/3));
+  const s3n = s3 / sci;
+  const term  = sv + mb * s3n;
+  const termA = Math.pow(Math.max(term, 1e-30), a - 1);
+  const num6  = 6 * a * mb * termA;
+  const sinPhi = num6 / (2*(1+a)*(2+a) + num6);
+  const phi = Math.asin(Math.min(Math.max(sinPhi, -1), 1)) * 180 / Math.PI;
+  const coh_num = sci * ((1+2*a)*sv + (1-a)*mb*s3n) * termA;
+  const coh_den = (1+a)*(2+a) * Math.sqrt(1 + num6/((1+a)*(2+a)));
+  const coh = coh_num / coh_den;
+  const scm = sci * (mb + 4*sv - a*(mb - 8*sv)) * Math.pow(Math.max(mb/4 + sv, 1e-30), a-1) / (2*(1+a)*(2+a));
+  return { Ei, Erm, mb, s:sv, a, phi, coh, scm, s3n };
+}
+
+// ── Formatting ─────────────────────────────────────────────────────────────
+function f(v, dp) { return Number(v).toFixed(dp); }
+function fSci(v) {
+  if (v === 0) return '0';
+  if (Math.abs(v) < 0.001) {
+    const e = Math.floor(Math.log10(Math.abs(v)));
+    return (v / Math.pow(10, e)).toFixed(3) + 'e' + e;
+  }
+  return f(v, v < 0.01 ? 6 : 4);
+}
+
+// ── Sync input controls ────────────────────────────────────────────────────
+const labels = {
+  sci: v => v + ' MPa',
+  mi:  v => v,
+  gsi: v => v,
+  d:   v => f(v, 2),
+  mr:  v => v,
+  nu:  v => f(v, 3),
+  s3:  v => f(v, 2) + ' MPa'
+};
+
+function syncInput(key, val) {
+  const n = parseFloat(val);
+  if (isNaN(n)) return;
+  S[key] = n;
+  document.getElementById('v-' + key).textContent = labels[key](n);
+  const ni = document.getElementById('n-' + key);
+  if (ni && parseFloat(ni.value) !== n) ni.value = n;
+  render();
+}
+
+function syncSlider(key, val) {
+  const n = parseFloat(val);
+  if (isNaN(n)) return;
+  S[key] = n;
+  document.getElementById('v-' + key).textContent = labels[key](n);
+  const sl = document.getElementById('s-' + key);
+  if (sl && parseFloat(sl.value) !== n) sl.value = n;
+  render();
+}
+
+// ── Render outputs ─────────────────────────────────────────────────────────
+function render() {
+  const {sci, mi, gsi, d, mr, nu, s3} = S;
+  const r = calcAll(sci, mi, gsi, d, mr, nu, s3);
+
+  // Key results
+  set('r-ei',  f(r.Ei, 1));
+  set('r-erm', f(r.Erm, 4));
+  set('r-mb',  f(r.mb, 6));
+  set('r-s',   fSci(r.s));
+  set('r-a',   f(r.a, 6));
+  set('r-scm', f(r.scm, 4));
+  set('r-phi', f(r.phi, 4));
+  set('r-coh', fSci(r.coh));
+  set('r-s3n', f(r.s3n, 5));
+
+  // PLAXIS
+  set('p-erm', f(r.Erm, 4));
+  set('p-nu',  f(nu, 4));
+  set('p-sci', f(sci, 4));
+  set('p-mi',  f(mi, 4));
+  set('p-gsi', gsi);
+  set('p-d',   f(d, 4));
+  set('p-mb',  f(r.mb, 6));
+  set('p-s',   fSci(r.s));
+  set('p-a',   f(r.a, 6));
+  set('p-phi', f(r.phi, 4));
+  set('p-coh', fSci(r.coh));
+
+  // Validity
+  chk('chk-gsi', gsi >= 0 && gsi <= 100, 'GSI');
+  chk('chk-d',   d >= 0 && d <= 1, 'D');
+  chk('chk-d1',  (28 - 14*d) !== 0, 'denom1');
+  chk('chk-d2',  (9 - 3*d) !== 0, 'denom2');
+}
+
+function set(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+function chk(id, ok, lbl) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = lbl + (ok ? ' ✓' : ' ✗');
+  el.className = 'chk ' + (ok ? 'ok' : 'err');
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  render();
+});
+</script>
+</body>
+</html>
